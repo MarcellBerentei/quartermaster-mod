@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Meitou.Data.Fcs;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
@@ -79,6 +80,11 @@ sealed class QuartermasterSystem(string folder, Action<string> logError) : ITick
                 var current = inventory.Items.FirstOrDefault(i => i.Section == slotName);
                 var newItem = storages.Select(s => s.Storage.Items.FirstOrDefault(i => i.Record == record && i.Section == "main")).FirstOrDefault(i => i is not null);
                 if (newItem is null) continue;
+                bool weapon = slotName is "weapon" or "crossbow";
+                bool fitsSlot = weapon
+                    ? newItem.Type == FcsRecordType.Weapon && (slotName != "crossbow" || newItem.EquipmentSection == "crossbow")
+                    : newItem.EquipmentSection == slotName;
+                if (!fitsSlot) continue;
                 var oldUndo = current is null ? null : Out(inventory, current);
                 var newUndo = Out(storages.First(s => s.Storage.Items.Contains(newItem)).Storage, newItem);
                 newItem.Rotated = false;
