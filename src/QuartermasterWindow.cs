@@ -7,6 +7,8 @@ namespace Quartermaster;
 sealed class QuartermasterWindow(ModContext context)
 {
     bool _open;
+    static string _slot = "head";
+    static readonly string[] Slots = ["head", "shirt", "armour", "legs", "boots", "belt", "back", "hip", "weapon", "crossbow"];
 
     public void Toggle()
     {
@@ -18,6 +20,7 @@ sealed class QuartermasterWindow(ModContext context)
     {
         bool open = context.Interface.IsWindowOpen("quartermaster");
         if (open != _open) { _open = QuartermasterSystem.Wanted = open; if (open) QuartermasterSystem.ReloadRequested = true; }
+        QuartermasterSystem.CameraTarget = frame.CameraTarget;
     }
 
     public void Draw(IMeitouCanvas c, UiRect r)
@@ -48,6 +51,39 @@ sealed class QuartermasterWindow(ModContext context)
         if (c.Button("reload", new UiRect(rx + 280 * s, y + 44 * s, 120 * s, 28 * s), "Reload JSON"))
             QuartermasterSystem.ReloadRequested = true;
         y += 82 * s;
+        c.Text("Uniform slot", rx, y, 12, c.Tokens.BrassLight);
+        y += 18 * s;
+        float slotW = (rw - 9 * 4 * s) / 10;
+        for (int i = 0; i < Slots.Length; i++)
+        {
+            var slot = Slots[i];
+            if (c.Button("slot" + slot, new UiRect(rx + i * (slotW + 4 * s), y, slotW, 24 * s), slot, selected: _slot == slot))
+                _slot = slot;
+        }
+        y += 30 * s;
+        var uniform = selected.Uniform.FirstOrDefault(u => u.Slot == _slot);
+        c.Text(uniform is null ? $"{_slot}: none" : $"{_slot}: {uniform.Record}", rx, y, 11, c.Tokens.Main);
+        if (c.Button("clear-slot", new UiRect(rx + rw - 70 * s, y - 4 * s, 70 * s, 24 * s), "Clear", disabled: uniform is null))
+            context.Enqueue(new SetUniformCommand(selected.Id, _slot, "") { Tick = context.Tick });
+        y += 26 * s;
+        c.Text("Items in storage near the camera", rx, y, 12, c.Tokens.BrassLight);
+        y += 18 * s;
+        float menuH = 180 * s;
+        float content = view.CameraItems.Count * 26 * s + 4 * s;
+        float offset = c.BeginScrollWell("camera-items", new UiRect(rx, y, rw, menuH), content);
+        try
+        {
+            for (int i = 0; i < view.CameraItems.Count; i++)
+            {
+                var item = view.CameraItems[i];
+                var itemRow = new UiRect(rx + 4 * s, y + 4 * s + i * 26 * s - offset, rw - 8 * s, 22 * s);
+                if (itemRow.Y < y - 1 || itemRow.Y + itemRow.Height > y + menuH + 1) continue;
+                if (c.Button("camera-item" + i, itemRow, $"{item.Name} x{item.Count}", selected: uniform?.Record == item.Record))
+                    context.Enqueue(new SetUniformCommand(selected.Id, _slot, item.Record) { Tick = context.Tick });
+            }
+        }
+        finally { c.EndScrollWell(); }
+        y += menuH + 4 * s;
         c.Text("Plot storage items", rx, y, 12, c.Tokens.BrassLight);
         y += 18 * s;
         for (int i = 0; i < view.PlotItems.Count; i++)

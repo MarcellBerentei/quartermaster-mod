@@ -10,6 +10,7 @@ public sealed class QuartermasterMod : IMod
     {
         context.RegisterCommand("quartermaster.restock", new RestockCodec());
         context.RegisterCommand("quartermaster.test", new TestCodec());
+        context.RegisterCommand("quartermaster.uniform", new SetUniformCodec());
         context.AddSystem("quartermaster", _ => new QuartermasterSystem(context.Folder, context.LogError), SystemAnchor.End);
         var window = new QuartermasterWindow(context);
         context.MeitouUi.AddPanel("quartermaster", new MeitouPanelOptions("Quartermaster", 760, 560),

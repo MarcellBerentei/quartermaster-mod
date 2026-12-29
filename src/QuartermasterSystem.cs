@@ -14,6 +14,7 @@ sealed class QuartermasterSystem(string folder, Action<string> logError) : ITick
     internal static volatile bool Wanted, ReloadRequested;
     internal static volatile QuartermasterView Published = QuartermasterView.Empty;
     internal static int Selected;
+    internal static System.Numerics.Vector3 CameraTarget;
 
     readonly Dictionary<int, SquadLoadout> _loadouts = [];
     long _next;
@@ -44,6 +45,14 @@ sealed class QuartermasterSystem(string folder, Action<string> logError) : ITick
         {
             if (command is TestCommand test) _loadouts[test.Squad] = TestLoadout;
             else if (command is RestockCommand restock) Restock(world, restock.Squad);
+            else if (command is SetUniformCommand uniform)
+            {
+                var loadout = _loadouts.GetValueOrDefault(uniform.Squad) ?? TestLoadout;
+                var changed = new Dictionary<string, string>(loadout.Uniform);
+                if (uniform.Record.Length == 0) changed.Remove(uniform.Slot);
+                else changed[uniform.Slot] = uniform.Record;
+                _loadouts[uniform.Squad] = new SquadLoadout(loadout.Loadout, changed);
+            }
         }
         if (Wanted) Publish(world);
     }
@@ -142,15 +151,24 @@ sealed class QuartermasterSystem(string folder, Action<string> logError) : ITick
     void Publish(World world)
     {
         var squads = world.Squads.All.Where(s => s.Faction == world.Player.Faction && !s.Dead)
-            .Select(s => new SquadView(s.Id, s.Name, s.Members.Count, PlotName(world, s.Position))).ToList();
+            .Select(s =>
+            {
+                var loadout = _loadouts.GetValueOrDefault(s.Id) ?? TestLoadout;
+                return new SquadView(s.Id, s.Name, s.Members.Count, PlotName(world, s.Position),
+                    loadout.Uniform.Select(p => new UniformView(p.Key, p.Value)).OrderBy(p => p.Slot).ToList());
+            }).ToList();
         if (squads.Count == 0) { Published = QuartermasterView.Empty; return; }
         if (squads.All(s => s.Id != Selected)) Selected = squads[0].Id;
         var selected = squads.First(s => s.Id == Selected);
         var position = world.Squads.All.First(s => s.Id == Selected).Position;
         var items = Storages(world, position).SelectMany(s => s.Storage.Items)
-            .GroupBy(i => i.Name.Length > 0 ? i.Name : i.Record)
-            .Select(g => new PlotItemView(g.Key, g.Sum(i => i.Quantity))).OrderBy(i => i.Name).ToList();
-        Published = new QuartermasterView(squads, items, Selected);
+            .GroupBy(i => i.Record)
+            .Select(g => new PlotItemView(g.First().Name.Length > 0 ? g.First().Name : g.Key, g.Key, g.Sum(i => i.Quantity))).OrderBy(i => i.Name).ToList();
+        var cameraItems = Storages(world, CameraTarget).SelectMany(s => s.Storage.Items)
+            .Where(i => i.Type == FcsRecordType.Weapon || i.EquipmentSection.Length > 0 || i.AttachSlot >= 0)
+            .GroupBy(i => i.Record)
+            .Select(g => new PlotItemView(g.First().Name.Length > 0 ? g.First().Name : g.Key, g.Key, g.Sum(i => i.Quantity))).OrderBy(i => i.Name).ToList();
+        Published = new QuartermasterView(squads, items, cameraItems, Selected);
     }
 
     static string PlotName(World world, System.Numerics.Vector3 at)
