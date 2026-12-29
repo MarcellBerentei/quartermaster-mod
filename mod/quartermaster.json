@@ -1,0 +1,11 @@
+{
+  "squads": {
+    "0": {
+      "loadout": [
+        { "record": "Foodcube", "amount": 10 },
+        { "record": "Crossbow Bolt", "amount": 100 }
+      ],
+      "uniform": {}
+    }
+  }
+}

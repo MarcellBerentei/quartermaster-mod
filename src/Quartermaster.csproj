@@ -4,8 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <DebugType>none</DebugType>
-    <AssemblyName>Quatermaster</AssemblyName>
-    <RootNamespace>Quatermaster</RootNamespace>
+    <AssemblyName>Quartermaster</AssemblyName>
+    <RootNamespace>Quartermaster</RootNamespace>
     <MeitouPublicized>true</MeitouPublicized>
   </PropertyGroup>
   <ItemGroup>
