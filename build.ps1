@@ -9,5 +9,5 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Build failed" -ForegroundColor Red; exit 
 
 $target = Join-Path $KenshiPath "mods\Quartermaster"
 New-Item -ItemType Directory -Force $target | Out-Null
-Copy-Item "src\bin\Release\net11.0\Quartermaster.dll", "mod\meitou.json", "mod\quartermaster.json" $target -Force
+Copy-Item "src\bin\Release\net11.0\Quartermaster.dll", "mod\meitou.json", "mod\quartermaster.json", "mod\Quartermaster.mod" $target -Force
 Write-Host "Installed to $target. Enable Quartermaster in the launcher, then start with Main menu." -ForegroundColor Green
